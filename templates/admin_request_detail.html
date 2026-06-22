@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Request Detail — Admin — Campus Service</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body { display: flex; min-height: 100vh; padding: 0; background: var(--gray-50); align-items: stretch; }
+
+    .sidebar {
+      width: 220px; height: 100vh; background: var(--white);
+      border-right: 1px solid var(--gray-200);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      position: fixed; top: 0; left: 0; z-index: 20;
+    }
+    .sidebar-brand { padding: 24px 20px; border-bottom: 1px solid var(--gray-100); }
+    .sidebar-brand .s-logo { width: 34px; height: 34px; background: var(--blue); border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .sidebar-brand .s-logo svg { width: 20px; height: 20px; fill: white; }
+    .sidebar-brand h2 { font-size: 13px; font-weight: 700; color: var(--gray-900); line-height: 1.4; }
+    .sidebar-brand p  { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .sidebar-nav { flex: 1; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; color: var(--gray-500);
+      text-decoration: none; transition: all 0.15s; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: 'DM Sans', sans-serif;
+    }
+    .nav-link:hover { background: var(--gray-100); color: var(--gray-900); }
+    .nav-link.active { background: var(--blue-light); color: var(--blue); }
+    .nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .sidebar-footer { padding: 12px 10px; border-top: 1px solid var(--gray-100); }
+
+    .main { flex: 1; padding: 40px 48px; max-width: 960px; margin-left: 220px; }
+
+    .back-nav {
+      display: inline-flex; align-items: center; gap: 7px;
+      font-size: 13.5px; font-weight: 500; color: var(--gray-500);
+      text-decoration: none; margin-bottom: 24px; transition: color 0.15s;
+    }
+    .back-nav:hover { color: var(--gray-900); }
+    .back-nav svg { width: 16px; height: 16px; }
+
+    .detail-card {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 16px; padding: 28px 32px; margin-bottom: 20px;
+    }
+    .detail-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 8px; gap: 16px;
+    }
+    .detail-top h1 { font-size: 20px; font-weight: 700; color: var(--gray-900); line-height: 1.3; }
+
+    .status-badge {
+      display: inline-block; padding: 5px 13px; border-radius: 20px;
+      font-size: 12px; font-weight: 600; letter-spacing: .03em; white-space: nowrap;
+    }
+    .status-Pending    { background: #FFF7ED; color: #C2410C; }
+    .status-InProgress, .status-In-Progress { background: #EFF6FF; color: var(--blue); }
+    .status-Resolved   { background: #F0FDF4; color: #15803D; }
+    .status-Rejected   { background: #FFF1F2; color: #BE123C; }
+
+    .pri-badge { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 600; }
+    .pri-High   { background: #FFF1F2; color: #BE123C; }
+    .pri-Medium { background: #FFFBEB; color: #B45309; }
+    .pri-Low    { background: #F0FDF4; color: #15803D; }
+
+    .req-id { font-size: 13px; color: var(--gray-400); margin-bottom: 14px; }
+    .req-id span { font-weight: 600; color: var(--gray-600); }
+    .submitter-info { font-size: 13px; color: var(--gray-500); margin-bottom: 14px; }
+    .submitter-info strong { color: var(--gray-700); }
+
+    .description-text {
+      font-size: 14.5px; color: var(--gray-600); line-height: 1.7;
+      padding: 16px; background: var(--gray-50); border-radius: 10px;
+      border-left: 3px solid var(--blue);
+      margin-bottom: 20px;
+    }
+
+    .meta-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+      padding-top: 20px; border-top: 1px solid var(--gray-100);
+    }
+    .meta-label { font-size: 11.5px; color: var(--gray-400); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 4px; }
+    .meta-value { font-size: 14px; font-weight: 600; color: var(--gray-800); display: flex; align-items: center; gap: 5px; }
+    .meta-value svg { width: 14px; height: 14px; color: var(--gray-400); }
+
+    /* Admin Controls Card */
+    .admin-controls {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 16px; padding: 28px 32px; margin-bottom: 20px;
+    }
+    .admin-controls h2 { font-size: 16px; font-weight: 700; color: var(--gray-900); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .admin-controls h2 svg { width: 18px; height: 18px; color: var(--blue); }
+
+    .controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .control-group label { display: block; font-size: 12px; font-weight: 600; color: var(--gray-500); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+    .control-select, .control-input {
+      width: 100%; padding: 10px 14px;
+      border: 1.5px solid var(--gray-200); border-radius: 9px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900);
+      background: var(--white); outline: none; transition: border-color 0.2s;
+    }
+    .control-select:focus, .control-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+    .btn-save {
+      margin-top: 20px; padding: 11px 28px; background: var(--blue); color: white;
+      border: none; border-radius: 10px; font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: background 0.15s;
+    }
+    .btn-save:hover { background: var(--blue-hover); }
+    .btn-save svg { width: 15px; height: 15px; }
+    .save-result { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-left: 12px; opacity: 0; transition: opacity 0.3s; }
+    .save-result.show { opacity: 1; }
+    .save-result.success { color: #15803D; }
+    .save-result.error { color: #BE123C; }
+
+    /* Timeline */
+    .timeline-card {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 16px; padding: 28px 32px; margin-bottom: 20px;
+    }
+    .timeline-card h2 { font-size: 16px; font-weight: 700; color: var(--gray-900); margin-bottom: 24px; }
+    .timeline { display: flex; flex-direction: column; }
+    .tl-item { display: flex; gap: 16px; }
+    .tl-left { display: flex; flex-direction: column; align-items: center; }
+    .tl-dot { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .tl-dot.done { background: var(--blue); }
+    .tl-dot.done svg { color: white; }
+    .tl-dot.pending { background: var(--gray-100); }
+    .tl-dot.pending svg { color: var(--gray-400); }
+    .tl-dot svg { width: 16px; height: 16px; }
+    .tl-line { width: 2px; background: var(--gray-100); flex: 1; margin: 4px 0; min-height: 32px; }
+    .tl-line.done { background: var(--blue); opacity: 0.3; }
+    .tl-content { padding-bottom: 28px; flex: 1; }
+    .tl-item:last-child .tl-content { padding-bottom: 0; }
+    .tl-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .tl-title { font-size: 14.5px; font-weight: 600; }
+    .tl-title.done { color: var(--blue); }
+    .tl-title.pending { color: var(--gray-400); }
+    .tl-time { font-size: 12px; color: var(--gray-400); }
+    .tl-desc { font-size: 13px; color: var(--gray-500); }
+
+    /* Feedback section */
+    .feedback-card {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 16px; padding: 28px 32px; margin-bottom: 20px;
+    }
+    .feedback-card h2 { font-size: 16px; font-weight: 700; color: var(--gray-900); margin-bottom: 20px; display: flex; align-items: center; gap: 8px; }
+    .feedback-card h2 svg { width: 18px; height: 18px; color: #F59E0B; }
+    .feedback-item { padding: 16px; border: 1px solid var(--gray-100); border-radius: 10px; margin-bottom: 12px; }
+    .feedback-item:last-child { margin-bottom: 0; }
+    .feedback-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .feedback-user { font-size: 13.5px; font-weight: 600; color: var(--gray-800); }
+    .stars { display: flex; gap: 3px; }
+    .star { color: #F59E0B; font-size: 16px; }
+    .star.empty { color: var(--gray-200); }
+    .feedback-comment { font-size: 13.5px; color: var(--gray-600); line-height: 1.5; }
+    .feedback-date { font-size: 12px; color: var(--gray-400); margin-top: 6px; }
+    .no-feedback { padding: 24px; text-align: center; color: var(--gray-400); font-size: 14px; }
+
+    /* Danger Zone */
+    .danger-zone {
+      background: var(--white); border: 1px solid #FEE2E2;
+      border-radius: 16px; padding: 20px 32px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .danger-zone div h3 { font-size: 14px; font-weight: 600; color: var(--gray-900); margin-bottom: 3px; }
+    .danger-zone div p  { font-size: 13px; color: var(--gray-400); }
+    .btn-delete {
+      padding: 9px 20px; background: #EF4444; color: white;
+      border: none; border-radius: 9px; font-family: 'DM Sans', sans-serif;
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background 0.15s;
+      display: flex; align-items: center; gap: 7px;
+    }
+    .btn-delete:hover { background: #DC2626; }
+    .btn-delete svg { width: 15px; height: 15px; }
+  
+    /* ── Dark Mode ── */
+    body.dark { background: #0F172A; }
+    body.dark .sidebar { background: #1E293B; border-color: #334155; }
+    body.dark .sidebar-brand { border-color: #334155; }
+    body.dark .sidebar-brand h2 { color: #F1F5F9; }
+    body.dark .sidebar-brand p { color: #64748B; }
+    body.dark .sidebar-footer { border-color: #334155; }
+    body.dark .nav-link { color: #94A3B8; }
+    body.dark .nav-link:hover { background: #334155; color: #F1F5F9; }
+    body.dark .nav-link.active { background: #1D3461; color: #60A5FA; }
+    body.dark .sidebar-toggle { color: #94A3B8; }
+    body.dark .sidebar-toggle:hover { background: #334155; color: #F1F5F9; }
+    body.dark .topbar { background: #1E293B; border-color: #334155; }
+    body.dark .topbar h1 { color: #F1F5F9; }
+    body.dark .notif-btn { background: #1E293B; border-color: #334155; }
+    body.dark .notif-btn svg { color: #94A3B8; }
+    body.dark .user-pill { background: #1E293B; border-color: #334155; }
+    body.dark .user-pill span { color: #CBD5E1; }
+    body.dark .user-pill svg { color: #64748B; }
+    body.dark .stat-card, body.dark .section-card, body.dark .table-wrap,
+    body.dark .table-card, body.dark .form-card, body.dark .widget-card,
+    body.dark .chart-card, body.dark .kpi-card, body.dark .feedback-summary,
+    body.dark .feedback-item-card { background: #1E293B; border-color: #334155; }
+    body.dark .stat-label, body.dark .kpi-label { color: #64748B; }
+    body.dark .stat-value, body.dark .kpi-val, body.dark .section-card-header h2,
+    body.dark .table-card-header h2, body.dark .main-header h1 { color: #F1F5F9; }
+    body.dark table thead th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark table tbody tr { border-color: #334155; }
+    body.dark table tbody tr:hover { background: #0F172A; }
+    body.dark table tbody td { color: #CBD5E1; }
+    body.dark .req-id, body.dark .req-id-badge { color: #F1F5F9; }
+    body.dark .section-card-header { border-color: #334155; }
+    body.dark .table-card-header { border-color: #334155; }
+    body.dark .widget-header { border-color: #334155; color: #F1F5F9; }
+    body.dark .widget-body { color: #CBD5E1; }
+    body.dark .mini-label, body.dark .bar-label { color: #94A3B8; }
+    body.dark .mini-track, body.dark .bar-track, body.dark .sd-bar-track { background: #334155; }
+    body.dark .mini-count, body.dark .bar-count { color: #64748B; }
+    body.dark .inline-select { background: #0F172A; border-color: #475569; color: #CBD5E1; }
+    body.dark .search-input { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+    body.dark .search-input::placeholder { color: #475569; }
+    body.dark .unassigned { color: #475569; }
+    body.dark .fb-mini { border-color: #334155; }
+    body.dark .fb-mini-name { color: #E2E8F0; }
+    body.dark .fb-mini-req, body.dark .fb-mini-comment { color: #64748B; }
+    body.dark .empty-state p { color: #475569; }
+    body.dark .empty-state svg { color: #334155; }
+    body.dark .form-group label { color: #94A3B8; }
+    body.dark select, body.dark textarea, body.dark input[type="text"] { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .upload-zone { background: #0F172A; border-color: #334155; }
+    body.dark .upload-zone p { color: #64748B; }
+    body.dark .upload-zone svg { color: #475569; }
+    body.dark .btn-cancel { border-color: #334155; color: #94A3B8; }
+    body.dark .btn-cancel:hover { border-color: #475569; color: #F1F5F9; }
+    body.dark .page-intro { background: linear-gradient(135deg, #1D3461 0%, #1A3A2E 100%); border-color: #1D3461; }
+    body.dark .page-intro h2 { color: #F1F5F9; }
+    body.dark .page-intro p { color: #94A3B8; }
+    body.dark .page-intro-icon { background: #0F172A; }
+    body.dark .fcard-title { color: #F1F5F9; }
+    body.dark .fcard-meta { color: #64748B; }
+    body.dark .feedback-text { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .feedback-text::placeholder { color: #475569; }
+    body.dark .alert-banner { background: #2D1B0E; border-color: #7C2D12; }
+    body.dark .sd-label { color: #94A3B8; }
+    body.dark .sd-count { color: #64748B; }
+    body.dark .monthly-table th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark .monthly-table td { color: #CBD5E1; border-color: #334155; }
+    body.dark .kpi-card.highlight { background: #1D4ED8; border-color: #1D4ED8; }
+    body.dark .chart-card h3, body.dark .feedback-summary h3 { color: #F1F5F9; }
+    body.dark .category-chip { background: #334155; color: #CBD5E1; }
+    body.dark .two-col-detail { background: #1E293B; }
+    body.dark .detail-label { color: #64748B; }
+    body.dark .detail-value { color: #F1F5F9; }
+    body.dark .comment-card { background: #0F172A; border-color: #334155; }
+    body.dark .comment-user { color: #F1F5F9; }
+    body.dark .comment-date { color: #475569; }
+    body.dark .comment-text { color: #CBD5E1; }
+    body.dark .add-comment-area { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .section-header h2 { color: #F1F5F9; }
+    body.dark .feedback-section { background: #1E293B; border-color: #334155; }
+    body.dark .feedback-card { background: #0F172A; border-color: #334155; }
+    body.dark .feedback-submitted-text { color: #CBD5E1; }
+    body.dark .submitted-rating span { color: #F59E0B; }
+    body.dark .star-btn { color: #334155; }
+    body.dark .star-btn.filled { color: #F59E0B; }
+
+  </style>
+</head>
+<body>
+
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="s-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
+    </div>
+    <h2>Campus Service Request &amp; Tracking</h2>
+    <p>Admin Portal</p>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/dashboard" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="/admin/all-requests" class="nav-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      All Requests
+    </a>
+    <a href="/admin/reports" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      Reports
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="nav-link" onclick="doLogout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <a href="/admin/all-requests" class="back-nav">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    Back to All Requests
+  </a>
+
+  <!-- Header Card -->
+  <div class="detail-card">
+    <div class="detail-top">
+      <h1>{{ r['subject'] }}</h1>
+      <div style="display:flex; gap:8px; align-items:center; flex-shrink:0;">
+        <span class="pri-badge pri-{{ r['priority'] }}">{{ r['priority'] }} Priority</span>
+        <span class="status-badge status-{{ r['status'].replace(' ', '') }}">{{ r['status'] }}</span>
+      </div>
+    </div>
+    <div class="req-id">Request ID: <span>REQ-{{ '%03d' % r['id'] }}</span></div>
+    <div class="submitter-info">Submitted by <strong>{{ r['submitter'] }}</strong> ({{ r['submitter_email'] }})</div>
+
+    <div class="description-text">{{ r['description'] }}</div>
+
+    <div class="meta-grid">
+      <div class="meta-item">
+        <div class="meta-label">Category</div>
+        <div class="meta-value">{{ r['category'] }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Location</div>
+        <div class="meta-value">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          {{ r['location'] }}
+        </div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Assigned To</div>
+        <div class="meta-value">{{ r['assigned_to'] or 'Unassigned' }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Submitted On</div>
+        <div class="meta-value">{{ r['created_at'][:10] }}</div>
+      </div>
+      <div class="meta-item">
+        <div class="meta-label">Last Updated</div>
+        <div class="meta-value">{{ r['updated_at'][:10] }}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Controls -->
+  <div class="admin-controls">
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      Manage Request
+    </h2>
+    <div class="controls-grid">
+      <div class="control-group">
+        <label>Status</label>
+        <select class="control-select" id="ctrl-status">
+          <option value="Pending"     {% if r['status']=='Pending'     %}selected{% endif %}>Pending</option>
+          <option value="In Progress" {% if r['status']=='In Progress' %}selected{% endif %}>In Progress</option>
+          <option value="Resolved"    {% if r['status']=='Resolved'    %}selected{% endif %}>Resolved</option>
+          <option value="Rejected"    {% if r['status']=='Rejected'    %}selected{% endif %}>Rejected</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Priority</label>
+        <select class="control-select" id="ctrl-priority">
+          <option value="High"   {% if r['priority']=='High'   %}selected{% endif %}>High</option>
+          <option value="Medium" {% if r['priority']=='Medium' %}selected{% endif %}>Medium</option>
+          <option value="Low"    {% if r['priority']=='Low'    %}selected{% endif %}>Low</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label>Assigned To</label>
+        <input type="text" class="control-input" id="ctrl-assigned"
+               placeholder="Enter staff name..."
+               value="{{ r['assigned_to'] or '' }}" />
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; margin-top:20px;">
+      <button class="btn-save" onclick="saveChanges()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Changes
+      </button>
+      <span class="save-result" id="save-result"></span>
+    </div>
+  </div>
+
+  <!-- Timeline -->
+  <div class="timeline-card">
+    <h2>Request Timeline</h2>
+    <div class="timeline">
+      {% set status = r['status'] %}
+      {% set done_review     = status in ('In Progress', 'InProgress', 'Resolved', 'Rejected') %}
+      {% set done_inprogress = status in ('In Progress', 'InProgress', 'Resolved') %}
+      {% set done_resolved   = status == 'Resolved' %}
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot done">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </div>
+          <div class="tl-line done"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <span class="tl-title done">Submitted</span>
+            <span class="tl-time">{{ r['created_at'][:16].replace('T', ' ') }}</span>
+          </div>
+          <div class="tl-desc">Request submitted by {{ r['submitter'] }}</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot {% if done_review %}done{% else %}pending{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div class="tl-line {% if done_review %}done{% endif %}"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <span class="tl-title {% if done_review %}done{% else %}pending{% endif %}">Under Review</span>
+          </div>
+          <div class="tl-desc">Admin reviewing the request</div>
+          {% if status == 'Rejected' %}
+          <div style="background:#FFF1F2; border:1px solid #FECDD3; border-radius:9px; padding:10px 14px; margin-top:8px; font-size:13px; color:#BE123C;">
+            <strong>Rejected</strong> — Request could not be fulfilled at this time.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot {% if done_inprogress %}done{% else %}pending{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="tl-line {% if done_inprogress %}done{% endif %}"></div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <span class="tl-title {% if done_inprogress %}done{% else %}pending{% endif %}">In Progress</span>
+          </div>
+          <div class="tl-desc">{% if r['assigned_to'] %}Assigned to {{ r['assigned_to'] }}{% else %}Awaiting assignment{% endif %}</div>
+        </div>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-left">
+          <div class="tl-dot {% if done_resolved %}done{% else %}pending{% endif %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+        </div>
+        <div class="tl-content">
+          <div class="tl-header">
+            <span class="tl-title {% if done_resolved %}done{% else %}pending{% endif %}">Resolved</span>
+          </div>
+          <div class="tl-desc">Request completed</div>
+          {% if done_resolved %}
+          <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:9px; padding:10px 14px; margin-top:8px; font-size:13px; color:#15803D;">
+            <strong>Resolved</strong> — Issue has been resolved successfully.
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Feedback Section -->
+  <div class="feedback-card">
+    <h2>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      User Feedback
+    </h2>
+    {% if feedback %}
+      {% for f in feedback %}
+      <div class="feedback-item">
+        <div class="feedback-header">
+          <span class="feedback-user">{{ f['user_name'] }}</span>
+          <div class="stars">
+            {% for i in range(1, 6) %}
+              <span class="star {% if i > f['rating'] %}empty{% endif %}">★</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% if f['comment'] %}
+        <div class="feedback-comment">{{ f['comment'] }}</div>
+        {% endif %}
+        <div class="feedback-date">{{ f['created_at'][:10] }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="no-feedback">No feedback submitted for this request yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Danger Zone -->
+  <div class="danger-zone">
+    <div>
+      <h3>Delete this request</h3>
+      <p>Once deleted, this request and all associated data cannot be recovered.</p>
+    </div>
+    <button class="btn-delete" onclick="deleteRequest({{ r['id'] }})">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+      Delete Request
+    </button>
+  </div>
+</main>
+
+<script>
+  async function saveChanges() {
+    const status     = document.getElementById('ctrl-status').value;
+    const priority   = document.getElementById('ctrl-priority').value;
+    const assigned   = document.getElementById('ctrl-assigned').value.trim();
+    const resultEl   = document.getElementById('save-result');
+
+    const res = await fetch('/api/admin/update-request/{{ r["id"] }}', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status, priority, assigned_to: assigned })
+    });
+    const data = await res.json();
+
+    if (data.ok) {
+      resultEl.textContent = '✓ Saved successfully';
+      resultEl.className = 'save-result success show';
+    } else {
+      resultEl.textContent = '✗ Save failed';
+      resultEl.className = 'save-result error show';
+    }
+    setTimeout(() => { resultEl.className = 'save-result'; }, 3000);
+  }
+
+  async function deleteRequest(id) {
+    if (!confirm('Are you sure you want to delete REQ-' + String(id).padStart(3,'0') + '? This cannot be undone.')) return;
+    const res  = await fetch(`/api/delete-request/${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.ok) {
+      window.location.href = '/admin/all-requests';
+    } else {
+      alert('Failed to delete request.');
+    }
+  }
+
+  async function doLogout() {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location.href = '/login';
+  }
+</script>
+<script>
+  function toggleDark() {
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+  }
+  // Apply saved theme on load
+  (function() {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark');
+    }
+  })();
+</script>
+</body>
+</html>

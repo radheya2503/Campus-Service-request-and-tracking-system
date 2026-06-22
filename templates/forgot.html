@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reset Password — Campus Service System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<div class="card">
+
+  <a class="back-link" href="/login">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    Back to Login
+  </a>
+
+  <h1 style="font-size:20px;">Reset Password</h1>
+  <p class="subtitle">Enter your email to receive a reset link</p>
+
+  <div class="error-msg"   id="msg-error"></div>
+  <div class="success-msg" id="msg-success"></div>
+
+  <div class="form-group">
+    <label>Email</label>
+    <input type="email" id="email" placeholder="Enter your registered email"
+           onkeydown="if(event.key==='Enter') doForgot()" />
+  </div>
+
+  <button class="btn-primary" id="forgot-btn" onclick="doForgot()">
+    <span class="btn-label">Send Reset Link</span>
+    <span class="spinner"></span>
+  </button>
+
+  <div class="link-row" style="margin-top:14px;">
+    Remembered it? <a href="/login">Sign in</a>
+  </div>
+</div>
+
+<script>
+  function showMsg(type, text) {
+    const err = document.getElementById('msg-error');
+    const suc = document.getElementById('msg-success');
+    err.style.display = 'none';
+    suc.style.display = 'none';
+    if (type === 'error') { err.textContent = text; err.style.display = 'block'; }
+    else                  { suc.textContent = text; suc.style.display = 'block'; }
+  }
+
+  async function doForgot() {
+    const email = document.getElementById('email').value.trim();
+    const btn   = document.getElementById('forgot-btn');
+
+    if (!email) { showMsg('error', 'Please enter your email address.'); return; }
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+
+      if (data.ok) showMsg('success', '📧 ' + data.message);
+      else         showMsg('error', data.error || 'Something went wrong.');
+    } catch (e) {
+      showMsg('error', 'Network error — is the Flask server running?');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+</script>
+</body>
+</html>

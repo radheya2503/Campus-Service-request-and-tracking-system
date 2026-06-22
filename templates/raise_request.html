@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<style>
+  /* ===== Raise Request Page Centering Fix (ADD ONLY) ===== */
+
+.main {
+  display: flex;
+  flex-direction: column;
+
+  /* center content */
+  justify-content: center;
+  align-items: center;
+}
+
+/* keep header aligned with card */
+.main-header {
+  width: 100%;
+  max-width: 620px;
+}
+
+/* ensure card stays centered nicely */
+.form-card {
+  width: 100%;
+  max-width: 620px;
+}
+</style>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Raise Request — Campus Service System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body { display: flex; min-height: 100vh; padding: 0; background: var(--gray-50); align-items: stretch; }
+
+    /* Sidebar (same as dashboard) */
+    .sidebar {
+      width: 220px; min-height: 100vh; background: var(--white);
+      border-right: 1px solid var(--gray-200);
+      display: flex; flex-direction: column; flex-shrink: 0;
+    }
+    .sidebar-brand { padding: 24px 20px; border-bottom: 1px solid var(--gray-100); }
+    .sidebar-brand .s-logo { width: 34px; height: 34px; background: var(--blue); border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .sidebar-brand .s-logo svg { width: 20px; height: 20px; fill: white; }
+    .sidebar-brand h2 { font-size: 13px; font-weight: 700; color: var(--gray-900); line-height: 1.4; }
+    .sidebar-brand p  { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+
+    .sidebar-nav { flex: 1; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; color: var(--gray-500);
+      text-decoration: none; transition: all 0.15s; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: 'DM Sans', sans-serif;
+    }
+    .nav-link:hover { background: var(--gray-100); color: var(--gray-900); }
+    .nav-link.active { background: var(--blue-light); color: var(--blue); }
+    .nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .sidebar-footer { padding: 12px 10px; border-top: 1px solid var(--gray-100); }
+
+    /* Main */
+    .main { flex: 1; padding: 40px 48px; display: flex; flex-direction: column; }
+    .main-header { margin-bottom: 24px; }
+    .main-header h1 { font-size: 22px; font-weight: 700; color: var(--gray-900); }
+
+    /* Form card */
+    .form-card {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 16px; padding: 32px; max-width: 620px;
+      animation: fadeUp 0.3s ease both;
+    }
+    .form-card h2 { font-size: 18px; font-weight: 700; color: var(--gray-900); margin-bottom: 24px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .form-group { margin-bottom: 18px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-700); margin-bottom: 6px; }
+    .form-group label .req { color: var(--blue); }
+
+    select {
+      width: 100%; padding: 11px 14px;
+      border: 1.5px solid var(--gray-200); border-radius: 9px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900);
+      background: var(--white); transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center;
+    }
+    select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.10); }
+    select option[value=""] { color: var(--gray-400); }
+
+    textarea {
+      width: 100%; padding: 11px 14px; min-height: 120px; resize: vertical;
+      border: 1.5px solid var(--gray-200); border-radius: 9px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--gray-900);
+      background: var(--white); transition: border-color 0.2s, box-shadow 0.2s; outline: none;
+    }
+    textarea::placeholder { color: var(--gray-400); }
+    textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.10); }
+
+    /* Upload zone */
+    .upload-zone {
+      border: 1.5px dashed var(--gray-200); border-radius: 9px;
+      padding: 28px 20px; text-align: center; cursor: pointer;
+      transition: all 0.2s; background: var(--gray-50);
+    }
+    .upload-zone:hover { border-color: var(--blue); background: var(--blue-light); }
+    .upload-zone.drag-over { border-color: var(--blue); background: var(--blue-light); }
+    .upload-zone svg { width: 28px; height: 28px; color: var(--gray-400); margin-bottom: 8px; }
+    .upload-zone p { font-size: 13.5px; color: var(--gray-500); font-weight: 500; }
+    .upload-zone span { font-size: 12px; color: var(--gray-400); }
+    .upload-zone input[type="file"] { display: none; }
+    .file-chosen { font-size: 12px; color: var(--blue); margin-top: 6px; font-weight: 500; }
+
+    /* Form actions */
+    .form-actions { display: flex; gap: 12px; margin-top: 4px; }
+    .btn-cancel {
+      flex: 1; padding: 13px; background: none; color: var(--gray-500);
+      border: 1.5px solid var(--gray-200); border-radius: 10px;
+      font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .btn-cancel:hover { border-color: var(--gray-400); color: var(--gray-700); }
+  
+    /* ── Dark Mode ── */
+    body.dark { background: #0F172A; }
+    body.dark .sidebar { background: #1E293B; border-color: #334155; }
+    body.dark .sidebar-brand { border-color: #334155; }
+    body.dark .sidebar-brand h2 { color: #F1F5F9; }
+    body.dark .sidebar-brand p { color: #64748B; }
+    body.dark .sidebar-footer { border-color: #334155; }
+    body.dark .nav-link { color: #94A3B8; }
+    body.dark .nav-link:hover { background: #334155; color: #F1F5F9; }
+    body.dark .nav-link.active { background: #1D3461; color: #60A5FA; }
+    body.dark .sidebar-toggle { color: #94A3B8; }
+    body.dark .sidebar-toggle:hover { background: #334155; color: #F1F5F9; }
+    body.dark .topbar { background: #1E293B; border-color: #334155; }
+    body.dark .topbar h1 { color: #F1F5F9; }
+    body.dark .notif-btn { background: #1E293B; border-color: #334155; }
+    body.dark .notif-btn svg { color: #94A3B8; }
+    body.dark .user-pill { background: #1E293B; border-color: #334155; }
+    body.dark .user-pill span { color: #CBD5E1; }
+    body.dark .user-pill svg { color: #64748B; }
+    body.dark .stat-card, body.dark .section-card, body.dark .table-wrap,
+    body.dark .table-card, body.dark .form-card, body.dark .widget-card,
+    body.dark .chart-card, body.dark .kpi-card, body.dark .feedback-summary,
+    body.dark .feedback-item-card { background: #1E293B; border-color: #334155; }
+    body.dark .stat-label, body.dark .kpi-label { color: #64748B; }
+    body.dark .stat-value, body.dark .kpi-val, body.dark .section-card-header h2,
+    body.dark .table-card-header h2, body.dark .main-header h1 { color: #F1F5F9; }
+    body.dark table thead th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark table tbody tr { border-color: #334155; }
+    body.dark table tbody tr:hover { background: #0F172A; }
+    body.dark table tbody td { color: #CBD5E1; }
+    body.dark .req-id, body.dark .req-id-badge { color: #F1F5F9; }
+    body.dark .section-card-header { border-color: #334155; }
+    body.dark .table-card-header { border-color: #334155; }
+    body.dark .widget-header { border-color: #334155; color: #F1F5F9; }
+    body.dark .widget-body { color: #CBD5E1; }
+    body.dark .mini-label, body.dark .bar-label { color: #94A3B8; }
+    body.dark .mini-track, body.dark .bar-track, body.dark .sd-bar-track { background: #334155; }
+    body.dark .mini-count, body.dark .bar-count { color: #64748B; }
+    body.dark .inline-select { background: #0F172A; border-color: #475569; color: #CBD5E1; }
+    body.dark .search-input { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+    body.dark .search-input::placeholder { color: #475569; }
+    body.dark .unassigned { color: #475569; }
+    body.dark .fb-mini { border-color: #334155; }
+    body.dark .fb-mini-name { color: #E2E8F0; }
+    body.dark .fb-mini-req, body.dark .fb-mini-comment { color: #64748B; }
+    body.dark .empty-state p { color: #475569; }
+    body.dark .empty-state svg { color: #334155; }
+    body.dark .form-group label { color: #94A3B8; }
+    body.dark select, body.dark textarea, body.dark input[type="text"] { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .upload-zone { background: #0F172A; border-color: #334155; }
+    body.dark .upload-zone p { color: #64748B; }
+    body.dark .upload-zone svg { color: #475569; }
+    body.dark .btn-cancel { border-color: #334155; color: #94A3B8; }
+    body.dark .btn-cancel:hover { border-color: #475569; color: #F1F5F9; }
+    body.dark .page-intro { background: linear-gradient(135deg, #1D3461 0%, #1A3A2E 100%); border-color: #1D3461; }
+    body.dark .page-intro h2 { color: #F1F5F9; }
+    body.dark .page-intro p { color: #94A3B8; }
+    body.dark .page-intro-icon { background: #0F172A; }
+    body.dark .fcard-title { color: #F1F5F9; }
+    body.dark .fcard-meta { color: #64748B; }
+    body.dark .feedback-text { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .feedback-text::placeholder { color: #475569; }
+    body.dark .alert-banner { background: #2D1B0E; border-color: #7C2D12; }
+    body.dark .sd-label { color: #94A3B8; }
+    body.dark .sd-count { color: #64748B; }
+    body.dark .monthly-table th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark .monthly-table td { color: #CBD5E1; border-color: #334155; }
+    body.dark .kpi-card.highlight { background: #1D4ED8; border-color: #1D4ED8; }
+    body.dark .chart-card h3, body.dark .feedback-summary h3 { color: #F1F5F9; }
+    body.dark .category-chip { background: #334155; color: #CBD5E1; }
+    body.dark .two-col-detail { background: #1E293B; }
+    body.dark .detail-label { color: #64748B; }
+    body.dark .detail-value { color: #F1F5F9; }
+    body.dark .comment-card { background: #0F172A; border-color: #334155; }
+    body.dark .comment-user { color: #F1F5F9; }
+    body.dark .comment-date { color: #475569; }
+    body.dark .comment-text { color: #CBD5E1; }
+    body.dark .add-comment-area { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .section-header h2 { color: #F1F5F9; }
+    body.dark .feedback-section { background: #1E293B; border-color: #334155; }
+    body.dark .feedback-card { background: #0F172A; border-color: #334155; }
+    body.dark .feedback-submitted-text { color: #CBD5E1; }
+    body.dark .submitted-rating span { color: #F59E0B; }
+    body.dark .star-btn { color: #334155; }
+    body.dark .star-btn.filled { color: #F59E0B; }
+
+
+    /* ── Notification Panel ── */
+    .notif-btn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--gray-200); background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; }
+    .notif-btn:hover { background: var(--gray-50); }
+    .notif-btn svg { width: 16px; height: 16px; color: var(--gray-500); }
+    .notif-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #EF4444; border: 2px solid white; }
+    .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #EF4444; color: white; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid white; }
+    .notif-panel {
+      position: absolute; right: 0; top: calc(100% + 10px);
+      width: 340px; background: var(--white);
+      border: 1px solid var(--gray-200); border-radius: 14px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.12); z-index: 100;
+      overflow: hidden;
+    }
+    .notif-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--gray-100); }
+    .notif-panel-header h3 { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+    .mark-all-read { font-size: 12px; color: var(--blue); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+    .mark-all-read:hover { text-decoration: underline; }
+    .notif-list { max-height: 340px; overflow-y: auto; }
+    .notif-item { display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--gray-100); cursor: pointer; transition: background 0.1s; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item:hover { background: var(--gray-50); }
+    .notif-item.unread { background: #EFF6FF; }
+    .notif-item.unread:hover { background: #DBEAFE; }
+    .notif-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-icon.status  { background: #EFF6FF; color: #2563EB; }
+    .notif-icon.assign  { background: #F0FDF4; color: #16A34A; }
+    .notif-icon.resolve { background: #F0FDF4; color: #15803D; }
+    .notif-icon.reject  { background: #FFF1F2; color: #BE123C; }
+    .notif-icon svg { width: 16px; height: 16px; }
+    .notif-content { flex: 1; min-width: 0; }
+    .notif-title { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 2px; }
+    .notif-body { font-size: 12px; color: var(--gray-500); line-height: 1.4; }
+    .notif-time { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+    .notif-empty { padding: 32px 16px; text-align: center; font-size: 13px; color: var(--gray-400); }
+    .notif-panel-footer { padding: 10px 16px; border-top: 1px solid var(--gray-100); text-align: center; }
+
+    /* ── Dark Mode Student Extras ── */
+    .sidebar-toggle { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; font-weight: 500; color: var(--gray-500); cursor: pointer; border: none; background: none; width: 100%; border-radius: 8px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .sidebar-toggle:hover { background: var(--gray-100); color: var(--gray-900); }
+    .sidebar-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+    body.dark .detail-card, body.dark .timeline-card, body.dark .feedback-card,
+    body.dark .danger-zone { background: #1E293B; border-color: #334155; }
+    body.dark .detail-top h1 { color: #F1F5F9; }
+    body.dark .description-text { background: #0F172A; border-left-color: #3B82F6; color: #CBD5E1; }
+    body.dark .meta-label { color: #64748B; }
+    body.dark .meta-value { color: #E2E8F0; }
+    body.dark .tl-dot.pending { background: #334155; }
+    body.dark .tl-dot.pending svg { color: #475569; }
+    body.dark .tl-line { background: #334155; }
+    body.dark .tl-title.done { color: #60A5FA; }
+    body.dark .tl-title.pending { color: #475569; }
+    body.dark .tl-desc { color: #64748B; }
+    body.dark .tl-time { color: #475569; }
+    body.dark .status-note { background: #1D3461; border-color: #1D4ED8; color: #93C5FD; }
+    body.dark .timeline-card h2 { color: #F1F5F9; }
+    body.dark .feedback-card { background: #1A2E1E !important; border-color: #166534; }
+    body.dark .feedback-card h2 { color: #F1F5F9; }
+    body.dark .feedback-card p { color: #94A3B8; }
+    body.dark .feedback-textarea { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .feedback-submitted { background: #1A2E1E; border-color: #166534; color: #4ADE80; }
+    body.dark .danger-zone h3 { color: #F1F5F9; }
+    body.dark .danger-zone p { color: #64748B; }
+    body.dark .back-nav { color: #64748B; }
+    body.dark .back-nav:hover { color: #E2E8F0; }
+    body.dark .req-id { color: #94A3B8; }
+    body.dark .req-id span { color: #CBD5E1; }
+    /* Notification panel dark */
+    body.dark .notif-panel { background: #1E293B; border-color: #334155; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+    body.dark .notif-panel-header { border-color: #334155; }
+    body.dark .notif-panel-header h3 { color: #F1F5F9; }
+    body.dark .notif-item { border-color: #334155; }
+    body.dark .notif-item:hover { background: #0F172A; }
+    body.dark .notif-item.unread { background: #1D3461; }
+    body.dark .notif-item.unread:hover { background: #172554; }
+    body.dark .notif-title { color: #F1F5F9; }
+    body.dark .notif-body { color: #94A3B8; }
+    body.dark .notif-time { color: #475569; }
+    body.dark .notif-empty { color: #475569; }
+    body.dark .mark-all-read { color: #60A5FA; }
+    body.dark .notif-panel-footer { border-color: #334155; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="s-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
+    </div>
+    <h2>Campus Service Request &amp; Tracking</h2>
+    <p>Student Portal</p>
+  </div>
+
+  <nav class="sidebar-nav">
+    <a href="/dashboard" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="/raise-request" class="nav-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Raise Request
+    </a>
+    <a href="/my-requests" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      My Requests
+    </a>
+    <a href="/feedback" class="nav-link ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Feedback
+    </a>
+  </nav>
+
+  <div class="sidebar-footer">
+    <button class="sidebar-toggle" onclick="toggleDark()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="dark-toggle-label">Dark Mode</span>
+    </button>
+    <button class="nav-link" onclick="doLogout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </button>
+  </div>
+</aside>
+
+<!-- Main -->
+<main class="main">
+  <div class="main-header">
+    <h1>Raise New Request</h1>
+  </div>
+
+  <div class="form-card">
+    <h2>Submit a Service Request</h2>
+
+    <div class="error-msg"   id="msg-error"></div>
+    <div class="success-msg" id="msg-success"></div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category <span class="req">*</span></label>
+        <select id="category">
+          <option value="">Select a category</option>
+          <option value="IT Support">IT Support</option>
+          <option value="Maintenance">Maintenance</option>
+          <option value="Electrical">Electrical</option>
+          <option value="Administration">Administration</option>
+          <option value="Transport">Transport</option>
+          <option value="Library">Library</option>
+          <option value="Canteen">Canteen</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Location <span class="req">*</span></label>
+        <select id="location">
+          <option value="">Select a location</option>
+          <option value="Tech Park 1">Tech Park 1</option>
+          <option value="Tech Park 2">Tech Park 2</option>
+          <option value="University Block">University Block</option>
+          <option value="Library">Library</option>
+          <option value="Boys Hostel">Boys Hostel</option>
+          <option value="Girls Hostel">Girls Hostel</option>
+          <option value="Canteen">Canteen</option>
+          <option value="Sports Ground">Sports Ground</option>
+          <option value="Main Gate">Main Gate</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Subject <span class="req">*</span></label>
+      <input type="text" id="subject" placeholder="Brief summary of the issue" />
+    </div>
+
+    <div class="form-group">
+      <label>Description <span class="req">*</span></label>
+      <textarea id="description" placeholder="Provide detailed information about the issue"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label>Attachment <span style="color:var(--gray-400); font-weight:400;">(Optional)</span></label>
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>Click to upload or drag and drop</p>
+        <span>PNG, JPG or PDF (max. 5MB)</span>
+        <div class="file-chosen" id="file-name"></div>
+        <input type="file" id="file-input" accept=".png,.jpg,.jpeg,.pdf" onchange="onFileChange()" />
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn-primary" id="submit-btn" onclick="doSubmit()" style="flex:2;">
+        <span class="btn-label">Submit Request</span>
+        <span class="spinner"></span>
+      </button>
+      <button class="btn-cancel" onclick="window.location.href='/dashboard'">Cancel</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  // Drag and drop
+  const zone = document.getElementById('upload-zone');
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file) { document.getElementById('file-input').files = e.dataTransfer.files; onFileChange(); }
+  });
+
+  function onFileChange() {
+    const f = document.getElementById('file-input').files[0];
+    document.getElementById('file-name').textContent = f ? `📎 ${f.name}` : '';
+  }
+
+  function showMsg(type, text) {
+    const err = document.getElementById('msg-error');
+    const suc = document.getElementById('msg-success');
+    err.style.display = 'none'; suc.style.display = 'none';
+    if (type === 'error') { err.textContent = text; err.style.display = 'block'; }
+    else                  { suc.textContent = text; suc.style.display = 'block'; }
+  }
+
+  async function doSubmit() {
+    const category    = document.getElementById('category').value;
+    const location    = document.getElementById('location').value;
+    const subject     = document.getElementById('subject').value.trim();
+    const description = document.getElementById('description').value.trim();
+    const btn         = document.getElementById('submit-btn');
+
+    if (!category || !location || !subject || !description) {
+      showMsg('error', 'Please fill in all required fields.'); return;
+    }
+
+    btn.classList.add('loading'); btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/service-request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, location, subject, description })
+      });
+      const data = await res.json();
+
+      if (data.ok) {
+        showMsg('success', '✅ ' + data.message);
+        setTimeout(() => { window.location.href = '/my-requests'; }, 1500);
+      } else {
+        showMsg('error', data.error || 'Submission failed.');
+      }
+    } catch (e) {
+      showMsg('error', 'Network error — is the Flask server running?');
+    } finally {
+      btn.classList.remove('loading'); btn.disabled = false;
+    }
+  }
+
+  async function doLogout() {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location.href = '/login';
+  }
+</script>
+<script>
+  // Apply saved theme on load
+  (function() {
+  })();
+</script>
+<script>
+  // ── Notification System ──
+  let notifOpen = false;
+  let notifData = [];
+  let notifPollTimer;
+
+  function toggleNotifPanel() {
+    notifOpen = !notifOpen;
+    document.getElementById('notif-panel').style.display = notifOpen ? 'block' : 'none';
+    if (notifOpen) fetchNotifications();
+  }
+
+  document.addEventListener('click', function(e) {
+    const wrapper = document.getElementById('notif-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      notifOpen = false;
+      document.getElementById('notif-panel').style.display = 'none';
+    }
+  });
+
+  function timeAgo(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    return Math.floor(hrs / 24) + 'd ago';
+  }
+
+  function notifIcon(type) {
+    const icons = {
+      'status':  { cls: 'status',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+      'assign':  { cls: 'assign',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
+      'resolve': { cls: 'resolve', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>' },
+      'reject':  { cls: 'reject',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    };
+    return icons[type] || icons['status'];
+  }
+
+  async function fetchNotifications() {
+    try {
+      const res = await fetch('/api/notifications');
+      if (!res.ok) return;
+      const data = await res.json();
+      notifData = data.notifications || [];
+      renderNotifications();
+      updateNotifDot();
+    } catch(e) {}
+  }
+
+  function renderNotifications() {
+    const list = document.getElementById('notif-list');
+    if (!notifData.length) {
+      list.innerHTML = '<div class="notif-empty">You\'re all caught up! 🎉</div>';
+      return;
+    }
+    list.innerHTML = notifData.map(n => {
+      const icon = notifIcon(n.type);
+      return `<div class="notif-item ${n.read ? '' : 'unread'}" onclick="openNotif(${n.request_id}, ${n.id})">
+        <div class="notif-icon ${icon.cls}">${icon.svg}</div>
+        <div class="notif-content">
+          <div class="notif-title">${escHtml(n.title)}</div>
+          <div class="notif-body">${escHtml(n.body)}</div>
+          <div class="notif-time">${timeAgo(n.created_at)}</div>
+        </div>
+        ${!n.read ? '<div style="width:8px;height:8px;border-radius:50%;background:#3B82F6;flex-shrink:0;margin-top:4px;"></div>' : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function updateNotifDot() {
+    const unread = notifData.filter(n => !n.read).length;
+    const dot = document.getElementById('notif-dot');
+    const btn = document.getElementById('notif-btn');
+    // Remove old badge
+    const oldBadge = btn.querySelector('.notif-badge');
+    if (oldBadge) oldBadge.remove();
+    if (unread > 0) {
+      dot.style.display = 'block';
+      const badge = document.createElement('div');
+      badge.className = 'notif-badge';
+      badge.textContent = unread > 9 ? '9+' : unread;
+      btn.appendChild(badge);
+    } else {
+      dot.style.display = 'none';
+    }
+  }
+
+  async function openNotif(requestId, notifId) {
+    // Mark as read
+    try { await fetch(`/api/notifications/${notifId}/read`, { method: 'POST' }); } catch(e) {}
+    window.location.href = `/request/${requestId}`;
+  }
+
+  async function markAllRead() {
+    try {
+      await fetch('/api/notifications/mark-all-read', { method: 'POST' });
+      notifData = notifData.map(n => ({ ...n, read: true }));
+      renderNotifications();
+      updateNotifDot();
+    } catch(e) {}
+  }
+
+  // Poll every 30 seconds
+  fetchNotifications();
+  notifPollTimer = setInterval(fetchNotifications, 30000);
+
+  // ── Dark Mode ──
+  function toggleDark() {
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    document.getElementById('dark-toggle-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+  }
+  (function() {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark');
+      const lbl = document.getElementById('dark-toggle-label');
+      if (lbl) lbl.textContent = 'Light Mode';
+    }
+  })();
+</script>
+</body>
+</html>

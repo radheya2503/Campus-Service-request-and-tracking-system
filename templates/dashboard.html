@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — Campus Service System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    body { display: flex; min-height: 100vh; padding: 0; background: var(--gray-50); align-items: stretch; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px; min-height: 100vh; background: var(--white);
+      border-right: 1px solid var(--gray-200);
+      display: flex; flex-direction: column; flex-shrink: 0;
+      position: sticky; top: 0; height: 100vh;
+    }
+    .sidebar-brand { padding: 24px 20px; border-bottom: 1px solid var(--gray-100); }
+    .sidebar-brand .s-logo { width: 34px; height: 34px; background: var(--blue); border-radius: 9px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+    .sidebar-brand .s-logo svg { width: 20px; height: 20px; fill: white; }
+    .sidebar-brand h2 { font-size: 13px; font-weight: 700; color: var(--gray-900); line-height: 1.4; }
+    .sidebar-brand p  { font-size: 11px; color: var(--gray-400); margin-top: 2px; }
+    .sidebar-nav { flex: 1; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 8px;
+      font-size: 13.5px; font-weight: 500; color: var(--gray-500);
+      text-decoration: none; transition: all 0.15s; cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-family: 'DM Sans', sans-serif;
+    }
+    .nav-link:hover { background: var(--gray-100); color: var(--gray-900); }
+    .nav-link.active { background: var(--blue-light); color: var(--blue); }
+    .nav-link svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .sidebar-footer { padding: 12px 10px; border-top: 1px solid var(--gray-100); }
+
+    /* ── Top Bar ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px; height: 60px;
+      background: var(--white); border-bottom: 1px solid var(--gray-200);
+      margin-bottom: 32px;
+    }
+    .topbar h1 { font-size: 18px; font-weight: 700; color: var(--gray-900); }
+    .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .notif-btn {
+      position: relative; width: 36px; height: 36px; border-radius: 50%;
+      border: 1px solid var(--gray-200); background: var(--white);
+      display: flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .notif-btn svg { width: 16px; height: 16px; color: var(--gray-500); }
+    .notif-dot {
+      position: absolute; top: 6px; right: 6px;
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #EF4444; border: 1.5px solid white;
+    }
+    .user-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 12px 6px 6px; border-radius: 20px;
+      border: 1px solid var(--gray-200); background: var(--white); cursor: pointer;
+    }
+    .user-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: var(--blue); color: white;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
+    }
+    .user-pill span { font-size: 13px; font-weight: 500; color: var(--gray-700); }
+    .user-pill svg { width: 14px; height: 14px; color: var(--gray-400); }
+
+    /* ── Main ── */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .main-content { padding: 0 40px 40px; }
+
+    /* ── Stats Cards ── */
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--white); border: 1px solid var(--gray-200);
+      border-radius: 14px; padding: 20px 22px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .stat-card .stat-info { }
+    .stat-card .stat-label { font-size: 12px; color: var(--gray-400); font-weight: 500; margin-bottom: 4px; }
+    .stat-card .stat-value { font-size: 28px; font-weight: 700; color: var(--gray-900); }
+    .stat-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .stat-icon svg { width: 22px; height: 22px; }
+    .stat-icon.blue   { background: #EFF6FF; color: #2563EB; }
+    .stat-icon.yellow { background: #FFFBEB; color: #D97706; }
+    .stat-icon.indigo { background: #EEF2FF; color: #4F46E5; }
+    .stat-icon.green  { background: #F0FDF4; color: #16A34A; }
+
+    /* ── Section Header ── */
+    .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .section-header h2 { font-size: 16px; font-weight: 700; color: var(--gray-900); }
+    .section-header a { font-size: 13px; color: var(--blue); text-decoration: none; font-weight: 500; }
+    .section-header a:hover { text-decoration: underline; }
+
+    /* ── Action Button ── */
+    .btn-raise {
+      display: inline-flex; align-items: center; gap: 7px;
+      background: var(--blue); color: white; border: none;
+      padding: 10px 20px; border-radius: 9px;
+      font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+      cursor: pointer; text-decoration: none; transition: background 0.15s;
+      margin-bottom: 28px;
+    }
+    .btn-raise:hover { background: var(--blue-hover); }
+    .btn-raise svg { width: 16px; height: 16px; }
+
+    /* ── Requests Table ── */
+    .table-wrap { background: var(--white); border: 1px solid var(--gray-200); border-radius: 14px; overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 12px 18px; text-align: left;
+      font-size: 11.5px; font-weight: 600; color: var(--gray-400);
+      text-transform: uppercase; letter-spacing: .05em;
+      background: var(--gray-50); border-bottom: 1px solid var(--gray-200);
+    }
+    tbody tr { border-bottom: 1px solid var(--gray-100); transition: background 0.1s; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--gray-50); }
+    tbody td { padding: 13px 18px; font-size: 13.5px; color: var(--gray-700); vertical-align: middle; }
+
+    .status-badge {
+      display: inline-block; padding: 4px 10px; border-radius: 20px;
+      font-size: 11.5px; font-weight: 600;
+    }
+    .status-Pending    { background: #FFF7ED; color: #C2410C; }
+    .status-InProgress, .status-In-Progress { background: #EFF6FF; color: #2563EB; }
+    .status-Resolved   { background: #F0FDF4; color: #15803D; }
+    .status-Rejected   { background: #FFF1F2; color: #BE123C; }
+
+    .req-id-badge {
+      font-family: 'DM Mono', monospace; font-size: 12.5px;
+      color: var(--gray-500); font-weight: 600;
+    }
+
+    .empty-state { padding: 60px 20px; text-align: center; }
+    .empty-state svg { width: 48px; height: 48px; color: var(--gray-200); margin-bottom: 12px; }
+    .empty-state p { font-size: 15px; color: var(--gray-400); font-weight: 500; margin-bottom: 16px; }
+  
+    /* ── Dark Mode ── */
+    body.dark { background: #0F172A; }
+    body.dark .sidebar { background: #1E293B; border-color: #334155; }
+    body.dark .sidebar-brand { border-color: #334155; }
+    body.dark .sidebar-brand h2 { color: #F1F5F9; }
+    body.dark .sidebar-brand p { color: #64748B; }
+    body.dark .sidebar-footer { border-color: #334155; }
+    body.dark .nav-link { color: #94A3B8; }
+    body.dark .nav-link:hover { background: #334155; color: #F1F5F9; }
+    body.dark .nav-link.active { background: #1D3461; color: #60A5FA; }
+    body.dark .sidebar-toggle { color: #94A3B8; }
+    body.dark .sidebar-toggle:hover { background: #334155; color: #F1F5F9; }
+    body.dark .topbar { background: #1E293B; border-color: #334155; }
+    body.dark .topbar h1 { color: #F1F5F9; }
+    body.dark .notif-btn { background: #1E293B; border-color: #334155; }
+    body.dark .notif-btn svg { color: #94A3B8; }
+    body.dark .user-pill { background: #1E293B; border-color: #334155; }
+    body.dark .user-pill span { color: #CBD5E1; }
+    body.dark .user-pill svg { color: #64748B; }
+    body.dark .stat-card, body.dark .section-card, body.dark .table-wrap,
+    body.dark .table-card, body.dark .form-card, body.dark .widget-card,
+    body.dark .chart-card, body.dark .kpi-card, body.dark .feedback-summary,
+    body.dark .feedback-item-card { background: #1E293B; border-color: #334155; }
+    body.dark .stat-label, body.dark .kpi-label { color: #64748B; }
+    body.dark .stat-value, body.dark .kpi-val, body.dark .section-card-header h2,
+    body.dark .table-card-header h2, body.dark .main-header h1 { color: #F1F5F9; }
+    body.dark table thead th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark table tbody tr { border-color: #334155; }
+    body.dark table tbody tr:hover { background: #0F172A; }
+    body.dark table tbody td { color: #CBD5E1; }
+    body.dark .req-id, body.dark .req-id-badge { color: #F1F5F9; }
+    body.dark .section-card-header { border-color: #334155; }
+    body.dark .table-card-header { border-color: #334155; }
+    body.dark .widget-header { border-color: #334155; color: #F1F5F9; }
+    body.dark .widget-body { color: #CBD5E1; }
+    body.dark .mini-label, body.dark .bar-label { color: #94A3B8; }
+    body.dark .mini-track, body.dark .bar-track, body.dark .sd-bar-track { background: #334155; }
+    body.dark .mini-count, body.dark .bar-count { color: #64748B; }
+    body.dark .inline-select { background: #0F172A; border-color: #475569; color: #CBD5E1; }
+    body.dark .search-input { background: #1E293B; border-color: #334155; color: #F1F5F9; }
+    body.dark .search-input::placeholder { color: #475569; }
+    body.dark .unassigned { color: #475569; }
+    body.dark .fb-mini { border-color: #334155; }
+    body.dark .fb-mini-name { color: #E2E8F0; }
+    body.dark .fb-mini-req, body.dark .fb-mini-comment { color: #64748B; }
+    body.dark .empty-state p { color: #475569; }
+    body.dark .empty-state svg { color: #334155; }
+    body.dark .form-group label { color: #94A3B8; }
+    body.dark select, body.dark textarea, body.dark input[type="text"] { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .upload-zone { background: #0F172A; border-color: #334155; }
+    body.dark .upload-zone p { color: #64748B; }
+    body.dark .upload-zone svg { color: #475569; }
+    body.dark .btn-cancel { border-color: #334155; color: #94A3B8; }
+    body.dark .btn-cancel:hover { border-color: #475569; color: #F1F5F9; }
+    body.dark .page-intro { background: linear-gradient(135deg, #1D3461 0%, #1A3A2E 100%); border-color: #1D3461; }
+    body.dark .page-intro h2 { color: #F1F5F9; }
+    body.dark .page-intro p { color: #94A3B8; }
+    body.dark .page-intro-icon { background: #0F172A; }
+    body.dark .fcard-title { color: #F1F5F9; }
+    body.dark .fcard-meta { color: #64748B; }
+    body.dark .feedback-text { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .feedback-text::placeholder { color: #475569; }
+    body.dark .alert-banner { background: #2D1B0E; border-color: #7C2D12; }
+    body.dark .sd-label { color: #94A3B8; }
+    body.dark .sd-count { color: #64748B; }
+    body.dark .monthly-table th { background: #0F172A; color: #64748B; border-color: #334155; }
+    body.dark .monthly-table td { color: #CBD5E1; border-color: #334155; }
+    body.dark .kpi-card.highlight { background: #1D4ED8; border-color: #1D4ED8; }
+    body.dark .chart-card h3, body.dark .feedback-summary h3 { color: #F1F5F9; }
+    body.dark .category-chip { background: #334155; color: #CBD5E1; }
+    body.dark .two-col-detail { background: #1E293B; }
+    body.dark .detail-label { color: #64748B; }
+    body.dark .detail-value { color: #F1F5F9; }
+    body.dark .comment-card { background: #0F172A; border-color: #334155; }
+    body.dark .comment-user { color: #F1F5F9; }
+    body.dark .comment-date { color: #475569; }
+    body.dark .comment-text { color: #CBD5E1; }
+    body.dark .add-comment-area { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .section-header h2 { color: #F1F5F9; }
+    body.dark .feedback-section { background: #1E293B; border-color: #334155; }
+    body.dark .feedback-card { background: #0F172A; border-color: #334155; }
+    body.dark .feedback-submitted-text { color: #CBD5E1; }
+    body.dark .submitted-rating span { color: #F59E0B; }
+    body.dark .star-btn { color: #334155; }
+    body.dark .star-btn.filled { color: #F59E0B; }
+
+
+    /* ── Notification Panel ── */
+    .notif-btn { position: relative; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--gray-200); background: var(--white); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: background 0.15s; }
+    .notif-btn:hover { background: var(--gray-50); }
+    .notif-btn svg { width: 16px; height: 16px; color: var(--gray-500); }
+    .notif-dot { position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #EF4444; border: 2px solid white; }
+    .notif-badge { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; border-radius: 9px; background: #EF4444; color: white; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 4px; border: 2px solid white; }
+    .notif-panel {
+      position: absolute; right: 0; top: calc(100% + 10px);
+      width: 340px; background: var(--white);
+      border: 1px solid var(--gray-200); border-radius: 14px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.12); z-index: 100;
+      overflow: hidden;
+    }
+    .notif-panel-header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--gray-100); }
+    .notif-panel-header h3 { font-size: 14px; font-weight: 700; color: var(--gray-900); }
+    .mark-all-read { font-size: 12px; color: var(--blue); background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+    .mark-all-read:hover { text-decoration: underline; }
+    .notif-list { max-height: 340px; overflow-y: auto; }
+    .notif-item { display: flex; gap: 12px; padding: 13px 16px; border-bottom: 1px solid var(--gray-100); cursor: pointer; transition: background 0.1s; }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item:hover { background: var(--gray-50); }
+    .notif-item.unread { background: #EFF6FF; }
+    .notif-item.unread:hover { background: #DBEAFE; }
+    .notif-icon { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .notif-icon.status  { background: #EFF6FF; color: #2563EB; }
+    .notif-icon.assign  { background: #F0FDF4; color: #16A34A; }
+    .notif-icon.resolve { background: #F0FDF4; color: #15803D; }
+    .notif-icon.reject  { background: #FFF1F2; color: #BE123C; }
+    .notif-icon svg { width: 16px; height: 16px; }
+    .notif-content { flex: 1; min-width: 0; }
+    .notif-title { font-size: 13px; font-weight: 600; color: var(--gray-900); margin-bottom: 2px; }
+    .notif-body { font-size: 12px; color: var(--gray-500); line-height: 1.4; }
+    .notif-time { font-size: 11px; color: var(--gray-400); margin-top: 3px; }
+    .notif-empty { padding: 32px 16px; text-align: center; font-size: 13px; color: var(--gray-400); }
+    .notif-panel-footer { padding: 10px 16px; border-top: 1px solid var(--gray-100); text-align: center; }
+
+    /* ── Dark Mode Student Extras ── */
+    .sidebar-toggle { display: flex; align-items: center; gap: 8px; padding: 10px 12px; font-size: 13.5px; font-weight: 500; color: var(--gray-500); cursor: pointer; border: none; background: none; width: 100%; border-radius: 8px; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+    .sidebar-toggle:hover { background: var(--gray-100); color: var(--gray-900); }
+    .sidebar-toggle svg { width: 16px; height: 16px; flex-shrink: 0; }
+    body.dark .detail-card, body.dark .timeline-card, body.dark .feedback-card,
+    body.dark .danger-zone { background: #1E293B; border-color: #334155; }
+    body.dark .detail-top h1 { color: #F1F5F9; }
+    body.dark .description-text { background: #0F172A; border-left-color: #3B82F6; color: #CBD5E1; }
+    body.dark .meta-label { color: #64748B; }
+    body.dark .meta-value { color: #E2E8F0; }
+    body.dark .tl-dot.pending { background: #334155; }
+    body.dark .tl-dot.pending svg { color: #475569; }
+    body.dark .tl-line { background: #334155; }
+    body.dark .tl-title.done { color: #60A5FA; }
+    body.dark .tl-title.pending { color: #475569; }
+    body.dark .tl-desc { color: #64748B; }
+    body.dark .tl-time { color: #475569; }
+    body.dark .status-note { background: #1D3461; border-color: #1D4ED8; color: #93C5FD; }
+    body.dark .timeline-card h2 { color: #F1F5F9; }
+    body.dark .feedback-card { background: #1A2E1E !important; border-color: #166534; }
+    body.dark .feedback-card h2 { color: #F1F5F9; }
+    body.dark .feedback-card p { color: #94A3B8; }
+    body.dark .feedback-textarea { background: #0F172A; border-color: #334155; color: #F1F5F9; }
+    body.dark .feedback-submitted { background: #1A2E1E; border-color: #166534; color: #4ADE80; }
+    body.dark .danger-zone h3 { color: #F1F5F9; }
+    body.dark .danger-zone p { color: #64748B; }
+    body.dark .back-nav { color: #64748B; }
+    body.dark .back-nav:hover { color: #E2E8F0; }
+    body.dark .req-id { color: #94A3B8; }
+    body.dark .req-id span { color: #CBD5E1; }
+    /* Notification panel dark */
+    body.dark .notif-panel { background: #1E293B; border-color: #334155; box-shadow: 0 10px 40px rgba(0,0,0,0.5); }
+    body.dark .notif-panel-header { border-color: #334155; }
+    body.dark .notif-panel-header h3 { color: #F1F5F9; }
+    body.dark .notif-item { border-color: #334155; }
+    body.dark .notif-item:hover { background: #0F172A; }
+    body.dark .notif-item.unread { background: #1D3461; }
+    body.dark .notif-item.unread:hover { background: #172554; }
+    body.dark .notif-title { color: #F1F5F9; }
+    body.dark .notif-body { color: #94A3B8; }
+    body.dark .notif-time { color: #475569; }
+    body.dark .notif-empty { color: #475569; }
+    body.dark .mark-all-read { color: #60A5FA; }
+    body.dark .notif-panel-footer { border-color: #334155; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <div class="s-logo">
+      <svg viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zM5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/></svg>
+    </div>
+    <h2>Campus Service Request &amp; Tracking</h2>
+    <p>Student Portal</p>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="/dashboard" class="nav-link active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="/raise-request" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+      Raise Request
+    </a>
+    <a href="/my-requests" class="nav-link">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      My Requests
+    </a>
+    <a href="/feedback" class="nav-link ">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+      Feedback
+    </a>
+  </nav>
+  <div class="sidebar-footer">
+    <button class="sidebar-toggle" onclick="toggleDark()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="dark-toggle-label">Dark Mode</span>
+    </button>
+    <button class="nav-link" onclick="doLogout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      Logout
+    </button>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main">
+  <!-- Top Bar -->
+  <div class="topbar">
+    <h1>Dashboard</h1>
+    <div class="topbar-right">
+
+      <!-- Notification Panel -->
+      <div style="position:relative;" id="notif-wrapper">
+        <div class="notif-btn" id="notif-btn" onclick="toggleNotifPanel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <div class="notif-dot" id="notif-dot" style="display:none;"></div>
+        </div>
+        <div class="notif-panel" id="notif-panel" style="display:none;">
+          <div class="notif-panel-header">
+            <h3>Notifications</h3>
+            <button class="mark-all-read" onclick="markAllRead()">Mark all read</button>
+          </div>
+          <div id="notif-list" class="notif-list">
+            <div class="notif-empty">Loading...</div>
+          </div>
+          <div class="notif-panel-footer">
+            <span id="notif-footer-text" style="font-size:12px; color:var(--gray-400);">Checks every 30s</span>
+          </div>
+        </div>
+      </div>
+      <div class="user-pill">
+        <div class="user-avatar">{{ name[0].upper() }}</div>
+        <span>{{ name }}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="main-content">
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-label">Total Requests</div>
+          <div class="stat-value">{{ total }}</div>
+        </div>
+        <div class="stat-icon blue">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-label">Pending</div>
+          <div class="stat-value">{{ pending }}</div>
+        </div>
+        <div class="stat-icon yellow">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value">{{ inprogress }}</div>
+        </div>
+        <div class="stat-icon indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-info">
+          <div class="stat-label">Resolved</div>
+          <div class="stat-value">{{ resolved }}</div>
+        </div>
+        <div class="stat-icon green">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raise Request Button -->
+    <a href="/raise-request" class="btn-raise">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Raise New Request
+    </a>
+
+    <!-- Recent Requests -->
+    <div class="section-header">
+      <h2>Recent Requests</h2>
+      <a href="/my-requests">View all →</a>
+    </div>
+
+    <div class="table-wrap">
+      {% if recent %}
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent %}
+          <tr onclick="window.location.href='/request/{{ r['id'] }}'">
+            <td><span class="req-id-badge">REQ-{{ '%03d' % r['id'] }}</span></td>
+            <td>{{ r['category'] }}</td>
+            <td>{{ r['location'] }}</td>
+            <td>
+              <span class="status-badge status-{{ r['status'].replace(' ', '') }}">{{ r['status'] }}</span>
+            </td>
+            <td style="font-size:12.5px; color:var(--gray-400);">{{ r['created_at'][:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <p>No requests yet</p>
+        <a href="/raise-request" class="btn-raise" style="display:inline-flex;">Raise your first request</a>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Submitted Feedback -->
+    <div class="section-header" style="margin-top: 28px;">
+      <h2>Your Feedback</h2>
+      <a href="/feedback">Rate resolved requests →</a>
+    </div>
+    <div class="table-wrap">
+      {% if submitted_feedback %}
+      <table>
+        <thead>
+          <tr>
+            <th>Request</th>
+            <th>Rating</th>
+            <th>Comment</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for f in submitted_feedback %}
+          <tr>
+            <td>
+              <span class="req-id-badge">REQ-{{ '%03d' % f['request_id'] }}</span>
+              <div style="font-size:12.5px; color:var(--gray-500); margin-top:2px;">{{ f['req_subject'][:40] }}{% if f['req_subject']|length > 40 %}…{% endif %}</div>
+            </td>
+            <td>
+              <div style="display:flex; gap:2px;">
+                {% for i in range(1, 6) %}
+                <span style="font-size:15px; color:{% if i <= f['rating'] %}#F59E0B{% else %}var(--gray-200){% endif %};">★</span>
+                {% endfor %}
+              </div>
+            </td>
+            <td style="font-size:13px; color:var(--gray-600); font-style:italic; max-width:220px;">
+              {% if f['comment'] %}"{{ f['comment'][:60] }}{% if f['comment']|length > 60 %}…{% endif %}"{% else %}<span style="color:var(--gray-400);">No comment</span>{% endif %}
+            </td>
+            <td style="font-size:12.5px; color:var(--gray-400);">{{ f['created_at'][:10] }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <p>No feedback submitted yet</p>
+        <a href="/feedback" style="display:inline-block; margin-top:8px; font-size:13.5px; color:var(--blue); font-weight:500; text-decoration:none;">Rate your resolved requests →</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+  async function doLogout() {
+    await fetch('/api/logout', { method: 'POST' });
+    window.location.href = '/login';
+  }
+</script>
+<script>
+  (function() {
+  })();
+</script>
+<script>
+  // ── Notification System ──
+  let notifOpen = false;
+  let notifData = [];
+  let notifPollTimer;
+
+  function toggleNotifPanel() {
+    notifOpen = !notifOpen;
+    document.getElementById('notif-panel').style.display = notifOpen ? 'block' : 'none';
+    if (notifOpen) fetchNotifications();
+  }
+
+  document.addEventListener('click', function(e) {
+    const wrapper = document.getElementById('notif-wrapper');
+    if (wrapper && !wrapper.contains(e.target)) {
+      notifOpen = false;
+      document.getElementById('notif-panel').style.display = 'none';
+    }
+  });
+
+  function timeAgo(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return mins + 'm ago';
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return hrs + 'h ago';
+    return Math.floor(hrs / 24) + 'd ago';
+  }
+
+  function notifIcon(type) {
+    const icons = {
+      'status':  { cls: 'status',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' },
+      'assign':  { cls: 'assign',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>' },
+      'resolve': { cls: 'resolve', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>' },
+      'reject':  { cls: 'reject',  svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>' },
+    };
+    return icons[type] || icons['status'];
+  }
+
+  async function fetchNotifications() {
+    try {
+      const res = await fetch('/api/notifications');
+      if (!res.ok) return;
+      const data = await res.json();
+      notifData = data.notifications || [];
+      renderNotifications();
+      updateNotifDot();
+    } catch(e) {}
+  }
+
+  function renderNotifications() {
+    const list = document.getElementById('notif-list');
+    if (!notifData.length) {
+      list.innerHTML = '<div class="notif-empty">You\'re all caught up! 🎉</div>';
+      return;
+    }
+    list.innerHTML = notifData.map(n => {
+      const icon = notifIcon(n.type);
+      return `<div class="notif-item ${n.read ? '' : 'unread'}" onclick="openNotif(${n.request_id}, ${n.id})">
+        <div class="notif-icon ${icon.cls}">${icon.svg}</div>
+        <div class="notif-content">
+          <div class="notif-title">${escHtml(n.title)}</div>
+          <div class="notif-body">${escHtml(n.body)}</div>
+          <div class="notif-time">${timeAgo(n.created_at)}</div>
+        </div>
+        ${!n.read ? '<div style="width:8px;height:8px;border-radius:50%;background:#3B82F6;flex-shrink:0;margin-top:4px;"></div>' : ''}
+      </div>`;
+    }).join('');
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function updateNotifDot() {
+    const unread = notifData.filter(n => !n.read).length;
+    const dot = document.getElementById('notif-dot');
+    const btn = document.getElementById('notif-btn');
+    // Remove old badge
+    const oldBadge = btn.querySelector('.notif-badge');
+    if (oldBadge) oldBadge.remove();
+    if (unread > 0) {
+      dot.style.display = 'block';
+      const badge = document.createElement('div');
+      badge.className = 'notif-badge';
+      badge.textContent = unread > 9 ? '9+' : unread;
+      btn.appendChild(badge);
+    } else {
+      dot.style.display = 'none';
+    }
+  }
+
+  async function openNotif(requestId, notifId) {
+    // Mark as read
+    try { await fetch(`/api/notifications/${notifId}/read`, { method: 'POST' }); } catch(e) {}
+    window.location.href = `/request/${requestId}`;
+  }
+
+  async function markAllRead() {
+    try {
+      await fetch('/api/notifications/mark-all-read', { method: 'POST' });
+      notifData = notifData.map(n => ({ ...n, read: true }));
+      renderNotifications();
+      updateNotifDot();
+    } catch(e) {}
+  }
+
+  // Poll every 30 seconds
+  fetchNotifications();
+  notifPollTimer = setInterval(fetchNotifications, 30000);
+
+  // ── Dark Mode ──
+  function toggleDark() {
+    const isDark = document.body.classList.toggle('dark');
+    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    document.getElementById('dark-toggle-label').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+  }
+  (function() {
+    if (localStorage.getItem('theme') === 'dark') {
+      document.body.classList.add('dark');
+      const lbl = document.getElementById('dark-toggle-label');
+      if (lbl) lbl.textContent = 'Light Mode';
+    }
+  })();
+</script>
+</body>
+</html>

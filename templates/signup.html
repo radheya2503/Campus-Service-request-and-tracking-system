@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up — Campus Service System</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+<div class="card">
+
+  <a class="back-link" href="/login">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M19 12H5M12 5l-7 7 7 7"/>
+    </svg>
+    Back to Login
+  </a>
+
+  <h1 style="font-size:20px;">Create Account</h1>
+  <p class="subtitle">Register for Campus Service Access</p>
+
+  <div class="tab-group">
+    <button class="tab-btn" id="tab-admin"   onclick="setRole('admin')">Admin</button>
+    <button class="tab-btn active" id="tab-student" onclick="setRole('student')">Student/Faculty</button>
+  </div>
+
+  <div class="error-msg"   id="msg-error"></div>
+  <div class="success-msg" id="msg-success"></div>
+
+  <div class="form-group">
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="Enter your full name" />
+  </div>
+  <div class="form-group">
+    <label>Email</label>
+    <input type="email" id="email" placeholder="Enter your email" />
+  </div>
+  <div class="form-group">
+    <label id="id-label">Student / Faculty ID</label>
+    <input type="text" id="campus-id" placeholder="e.g. RA....." />
+  </div>
+  <div class="form-group">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Create a password (min 6 chars)" />
+  </div>
+  <div class="form-group">
+    <label>Confirm Password</label>
+    <input type="password" id="confirm" placeholder="Confirm your password" />
+  </div>
+
+  <button class="btn-primary" id="signup-btn" onclick="doSignup()">
+    <span class="btn-label">Create Account</span>
+    <span class="spinner"></span>
+  </button>
+
+  <div class="link-row" style="margin-top:14px;">
+    Already have an account? <a href="/login">Sign in</a>
+  </div>
+</div>
+
+<script>
+  let currentRole = 'student';
+
+  function setRole(r) {
+    currentRole = r;
+    document.getElementById('tab-admin').classList.toggle('active', r === 'admin');
+    document.getElementById('tab-student').classList.toggle('active', r === 'student');
+    document.getElementById('id-label').textContent =
+      r === 'admin' ? 'Admin Employee ID' : 'Student / Faculty ID';
+    document.getElementById('campus-id').placeholder =
+      r === 'admin' ? 'e.g. RA.....' : 'e.g. RA.....';
+  }
+
+  function showMsg(type, text) {
+    const err = document.getElementById('msg-error');
+    const suc = document.getElementById('msg-success');
+    err.style.display = 'none';
+    suc.style.display = 'none';
+    if (type === 'error') { err.textContent = text; err.style.display = 'block'; }
+    else                  { suc.textContent = text; suc.style.display = 'block'; }
+  }
+
+  async function doSignup() {
+    const name     = document.getElementById('name').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const user_id  = document.getElementById('campus-id').value.trim();
+    const password = document.getElementById('password').value;
+    const confirm  = document.getElementById('confirm').value;
+    const btn      = document.getElementById('signup-btn');
+
+    if (!name || !email || !user_id || !password || !confirm) {
+      showMsg('error', 'Please fill in all fields.'); return;
+    }
+    if (password !== confirm) {
+      showMsg('error', 'Passwords do not match.'); return;
+    }
+    if (password.length < 6) {
+      showMsg('error', 'Password must be at least 6 characters.'); return;
+    }
+
+    btn.classList.add('loading');
+    btn.disabled = true;
+
+    try {
+      const res  = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, user_id, password, role: currentRole })
+      });
+      const data = await res.json();
+
+      if (data.ok) {
+        showMsg('success', '✅ Account created! Redirecting to login…');
+        setTimeout(() => { window.location.href = '/login'; }, 1800);
+      } else {
+        showMsg('error', data.error || 'Sign up failed.');
+      }
+    } catch (e) {
+      showMsg('error', 'Network error — is the Flask server running?');
+    } finally {
+      btn.classList.remove('loading');
+      btn.disabled = false;
+    }
+  }
+
+  setRole('student');
+</script>
+</body>
+</html>
